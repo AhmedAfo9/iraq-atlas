@@ -1,0 +1,544 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --iraq-night: #17211d;
+    --iraq-ink: #202b26;
+    --iraq-surface: #26352e;
+    --iraq-surface-2: #2e4037;
+    --iraq-surface-3: #364a40;
+    --iraq-sand: #d9c7a0;
+    --iraq-gold: #d9a441;
+    --iraq-gold-soft: #f0c878;
+    --iraq-turquoise: #3fb7a2;
+    --iraq-turquoise-soft: #8bd2c2;
+    --iraq-clay: #b96f50;
+    --iraq-border: rgba(217, 199, 160, 0.16);
+    --iraq-border-strong: rgba(63, 183, 162, 0.38);
+    /* Local-first stack: the APK/PWA must look complete without a network font request. */
+    --font-cairo: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--iraq-night);
+    color: #f4efe4;
+    font-family: var(--font-cairo);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  button {
+    font-family: inherit;
+  }
+}
+
+.cyber-grid-bg {
+  background-color: var(--iraq-night);
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(63, 183, 162, 0.14) 0%, rgba(23, 33, 29, 0) 58%),
+    radial-gradient(circle at 10% 90%, rgba(185, 111, 80, 0.11) 0%, rgba(23, 33, 29, 0) 34%),
+    linear-gradient(125deg, rgba(217, 164, 65, 0.035), transparent 42%),
+    linear-gradient(to right, rgba(217, 199, 160, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(217, 199, 160, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+.map-canvas-surface {
+  touch-action: none;
+}
+
+.map-transform-layer {
+  position: absolute;
+  inset: 0;
+  contain: layout style paint;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  transform-origin: 0 0;
+  backface-visibility: hidden;
+}
+
+.map-camera-smooth {
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.gov-polygon {
+  cursor: pointer;
+  vector-effect: non-scaling-stroke;
+}
+
+.gov-polygon:hover {
+  stroke: #f0c878;
+}
+
+.gov-polygon-selected {
+  stroke: #f0c878;
+  stroke-width: 2.5;
+}
+
+.gov-label {
+  pointer-events: none;
+  font-family: var(--font-cairo);
+  paint-order: stroke;
+  stroke: rgba(23, 33, 29, 0.94);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  transition: opacity 240ms ease, fill 240ms ease;
+}
+
+.heritage-brand {
+  color: var(--iraq-sand);
+  letter-spacing: -0.02em;
+}
+
+.heritage-brand-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid rgba(217, 164, 65, 0.58);
+  border-radius: 0.75rem;
+  color: var(--iraq-gold-soft);
+  background: linear-gradient(145deg, rgba(217, 164, 65, 0.2), rgba(63, 183, 162, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 5px 18px rgba(0, 0, 0, 0.18);
+}
+
+.sheet-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(63, 183, 162, 0.38) transparent;
+  overscroll-behavior-y: contain;
+  contain: layout paint style;
+  padding-bottom: calc(env(safe-area-inset-bottom, 24px) + 64px) !important;
+}
+
+/* Keeps the sheet above Android's gesture/navigation area in Chrome and Capacitor. */
+.bottom-sheet-safe {
+  bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-sheet-panel {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Chrome on Android often reports a zero safe-area inset even though its system
+   navigation bar overlays the page. Reserve a small browser fallback clearance. */
+@media (max-width: 640px) {
+  .bottom-sheet-safe {
+    bottom: max(env(safe-area-inset-bottom, 0px), 28px);
+  }
+
+  .bottom-sheet-panel {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+  }
+
+  .sheet-scroll {
+    padding-bottom: calc(env(safe-area-inset-bottom, 24px) + 64px) !important;
+  }
+}
+
+@media (max-height: 720px) {
+  .bottom-sheet-panel {
+    height: 86dvh !important;
+  }
+}
+
+.sheet-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sheet-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sheet-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(63, 183, 162, 0.38);
+  border-radius: 9999px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Premium local splash screen: map-first, lightweight, and fully offline. */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(63, 183, 162, 0.14), transparent 34%),
+    linear-gradient(145deg, #0d1512 0%, #17211d 48%, #101916 100%);
+  color: #f4efe4;
+  opacity: 1;
+  transition: opacity 400ms cubic-bezier(0.16, 1, 0.3, 1), visibility 400ms;
+}
+
+.splash-screen::before,
+.splash-screen::after {
+  position: absolute;
+  inset: 7%;
+  border: 1px solid rgba(217, 164, 65, 0.16);
+  content: '';
+  pointer-events: none;
+}
+
+.splash-screen::before {
+  inset: 12% 7%;
+  border-color: rgba(63, 183, 162, 0.1);
+  clip-path: polygon(0 0, 100% 0, 100% 1px, 0 1px, 0 100%, 1px 100%, 1px 0);
+}
+
+.splash-screen-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: min(86vw, 430px);
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  padding: max(env(safe-area-inset-top), 1rem) 0 max(env(safe-area-inset-bottom), 1rem);
+  text-align: center;
+}
+
+.splash-ambient {
+  position: absolute;
+  z-index: -1;
+  width: 42vw;
+  height: 42vw;
+  max-width: 360px;
+  max-height: 360px;
+  border-radius: 999px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.splash-ambient-one {
+  top: 12%;
+  left: -16%;
+  background: rgba(63, 183, 162, 0.22);
+  animation: splash-drift-one 8s ease-in-out infinite alternate;
+}
+
+.splash-ambient-two {
+  right: -18%;
+  bottom: 12%;
+  background: rgba(217, 164, 65, 0.16);
+  animation: splash-drift-two 9s ease-in-out infinite alternate;
+}
+
+.splash-map-frame {
+  position: relative;
+  width: min(66vw, 300px);
+  height: min(66vw, 300px);
+  padding: 0.65rem;
+  border: 1px solid rgba(217, 164, 65, 0.35);
+  border-radius: 2rem;
+  background: linear-gradient(145deg, rgba(36, 57, 48, 0.66), rgba(21, 34, 29, 0.38));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.025) inset, 0 24px 80px rgba(0, 0, 0, 0.38), 0 0 48px rgba(63, 183, 162, 0.1);
+  animation: splash-pop-in 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-map-frame::before {
+  position: absolute;
+  inset: 0.65rem;
+  border: 1px solid rgba(63, 183, 162, 0.15);
+  border-radius: 1.35rem;
+  content: '';
+  pointer-events: none;
+}
+
+.splash-map {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.splash-map-geometry,
+.splash-map-fill {
+  transform-origin: center;
+}
+
+.splash-governorate-line {
+  fill: none;
+  stroke: url(#splash-gold-line);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.88;
+  animation: splash-draw-map 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-map-fill path {
+  fill: url(#splash-map-fill);
+  stroke: none;
+  opacity: 0;
+  animation: splash-fill-map 900ms ease-out forwards;
+}
+
+.splash-trace-glow,
+.splash-trace-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.splash-trace-glow {
+  stroke: #3fb7a2;
+  stroke-width: 11;
+  opacity: 0.16;
+}
+
+.splash-trace-line {
+  stroke: #f0c878;
+  stroke-width: 3.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: splash-trace-draw 1500ms 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-trace-point {
+  fill: #f0c878;
+  stroke: #17211d;
+  stroke-width: 4;
+  opacity: 0;
+}
+
+.splash-trace-start {
+  animation: splash-point-in 450ms 850ms ease-out forwards;
+}
+
+.splash-trace-end {
+  animation: splash-point-in 450ms 2300ms ease-out forwards, splash-point-pulse 1500ms 2750ms ease-in-out infinite;
+}
+
+.splash-map-hud {
+  position: absolute;
+  z-index: 2;
+  color: rgba(139, 210, 194, 0.7);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.46rem;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+
+.splash-map-hud-top {
+  top: 1.05rem;
+  left: 1.1rem;
+}
+
+.splash-map-hud-bottom {
+  right: 1.1rem;
+  bottom: 1.05rem;
+  color: rgba(240, 200, 120, 0.72);
+}
+
+.splash-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: splash-pop-in 650ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-wordmark-kicker {
+  color: #8bd2c2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.26em;
+}
+
+.splash-wordmark h1 {
+  margin: 0.25rem 0 0;
+  color: #f0c878;
+  font-size: clamp(1.7rem, 7vw, 2.3rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 28px rgba(217, 164, 65, 0.2);
+}
+
+.splash-wordmark-rule {
+  width: 4.2rem;
+  height: 1px;
+  margin: 0.55rem 0 0.45rem;
+  background: linear-gradient(90deg, transparent, #3fb7a2, #d9a441, transparent);
+}
+
+.splash-wordmark p {
+  margin: 0;
+  color: rgba(244, 239, 228, 0.62);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.splash-credit {
+  display: flex;
+  direction: ltr;
+  unicode-bidi: isolate;
+  align-items: center;
+  gap: 0.4rem;
+  color: rgba(244, 239, 228, 0.58);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.19em;
+  animation: splash-credit-in 850ms 1250ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.splash-credit-by {
+  color: #3fb7a2;
+  font-size: 0.47rem;
+}
+
+.splash-credit strong {
+  color: #f0c878;
+  font-size: 0.65rem;
+  letter-spacing: 0.16em;
+}
+
+.splash-loader {
+  position: absolute;
+  right: 50%;
+  bottom: max(env(safe-area-inset-bottom), 1.25rem);
+  width: 5rem;
+  height: 2px;
+  overflow: hidden;
+  transform: translateX(50%);
+  background: rgba(63, 183, 162, 0.15);
+}
+
+.splash-loader span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: linear-gradient(90deg, #3fb7a2, #f0c878);
+  animation: splash-loader 2.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes splash-pop-in {
+  0% { opacity: 0; transform: scale(0.55); }
+  78% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes splash-draw-map {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes splash-fill-map {
+  0% { opacity: 0; }
+  100% { opacity: 0.7; }
+}
+
+@keyframes splash-trace-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes splash-point-in {
+  from { opacity: 0; transform: scale(0.2); transform-origin: center; }
+  to { opacity: 1; transform: scale(1); transform-origin: center; }
+}
+
+@keyframes splash-point-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes splash-wordmark-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splash-credit-in {
+  from { opacity: 0; transform: translateY(8px); letter-spacing: 0.35em; }
+  to { opacity: 1; transform: translateY(0); letter-spacing: 0.19em; }
+}
+
+@keyframes splash-loader {
+  from { transform: translateX(280%); }
+  to { transform: translateX(-280%); }
+}
+
+@keyframes splash-drift-one {
+  to { transform: translate(22px, 30px) scale(1.12); }
+}
+
+@keyframes splash-drift-two {
+  to { transform: translate(-24px, -18px) scale(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-camera-smooth,
+  .gov-polygon,
+  .gov-label {
+    transition: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .splash-screen * {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "أطلس العراق التفاعلي",
+  "short_name": "أطلس العراق",
+  "description": "خريطة تفاعلية لمحافظات العراق وأقضيته ونواحيه",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17211D",
+  "theme_color": "#17211D",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
